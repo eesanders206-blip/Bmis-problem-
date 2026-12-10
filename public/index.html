@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home Game: Learn Poker &amp; Settle Up</title>
+  <meta name="description" content="Learn to play Texas Hold'em, then settle up after your home poker game: enter what each player won or lost and see exactly who pays whom.">
+  <style>
+    :root {
+      --bg: #f4f6f5;
+      --card: #ffffff;
+      --text: #1b2420;
+      --muted: #5b6862;
+      --line: #dfe5e2;
+      --felt: #17603f;
+      --felt-dark: #0f4a30;
+      --felt-soft: #e3f1ea;
+      --win: #17603f;
+      --lose: #b3261e;
+      --lose-soft: #fdecea;
+      --warn: #8a5300;
+      --warn-soft: #fff4e0;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.55;
+      color: var(--text);
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .wrap { max-width: 800px; margin: 0 auto; }
+
+    header { background: var(--felt); color: #fff; }
+    header .top { padding: 1.1rem 1.25rem .6rem; display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap; }
+    header h1 { font-size: 1.3rem; letter-spacing: .01em; }
+    header h1 .suits { opacity: .85; font-weight: 400; margin-left: .25rem; }
+    header p { opacity: .85; font-size: .95rem; }
+    nav { padding: 0 1rem; }
+    nav .tabs { display: flex; gap: .25rem; overflow-x: auto; }
+    nav a {
+      color: #fff; text-decoration: none; padding: .6rem 1rem; border-radius: 10px 10px 0 0;
+      opacity: .8; white-space: nowrap; font-weight: 600; font-size: .95rem;
+    }
+    nav a:hover { opacity: 1; }
+    @media (max-width: 480px) { nav { padding: 0 .5rem; } nav a { padding: .55rem .5rem; font-size: .84rem; } }
+    nav a[aria-current="page"] { background: var(--bg); color: var(--felt-dark); opacity: 1; }
+
+    main { flex: 1; padding: 1.5rem 1.25rem 3rem; }
+    section.card {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 1.25rem; margin-bottom: 1rem;
+    }
+    h2 { font-size: 1.15rem; margin-bottom: .4rem; }
+    h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
+    p + p { margin-top: .6rem; }
+    .muted { color: var(--muted); }
+    .lead { color: var(--muted); margin-bottom: 1rem; }
+    ol.steps, ul.plain { padding-left: 1.3rem; }
+    ol.steps li, ul.plain li { margin: .35rem 0; }
+
+    /* playing cards */
+    .hand { display: inline-flex; gap: .25rem; flex-wrap: wrap; }
+    .pc {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 2.1rem; height: 2.9rem; padding: 0 .2rem;
+      border: 1px solid #c9d1cd; border-radius: 6px; background: #fff;
+      font-weight: 700; font-size: .95rem; color: #1b2420;
+      box-shadow: 0 1px 1px rgba(0,0,0,.06);
+    }
+    .pc.red { color: #c0262d; }
+    .pc.dim { opacity: .35; }
+
+    .ranks { list-style: none; counter-reset: r; }
+    .ranks li {
+      display: grid; grid-template-columns: 2rem 1fr; gap: .25rem .75rem;
+      padding: .75rem 0; border-top: 1px solid var(--line);
+    }
+    .ranks li:first-child { border-top: none; }
+    .ranks .num {
+      grid-row: span 2; width: 1.9rem; height: 1.9rem; border-radius: 50%;
+      background: var(--felt-soft); color: var(--felt-dark); font-weight: 700;
+      display: flex; align-items: center; justify-content: center; font-size: .9rem;
+    }
+    .ranks .name { font-weight: 700; }
+    .ranks .desc { color: var(--muted); font-size: .92rem; }
+    .ranks .hand { grid-column: 2; margin-top: .3rem; }
+
+    dl.glossary { display: grid; grid-template-columns: max-content 1fr; gap: .45rem 1rem; }
+    dl.glossary dt { font-weight: 700; }
+    dl.glossary dd { color: var(--muted); }
+    @media (max-width: 520px) {
+      dl.glossary { grid-template-columns: 1fr; gap: 0; }
+      dl.glossary dd { margin-bottom: .5rem; }
+    }
+
+    .actions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .6rem; }
+    .action { border: 1px solid var(--line); border-radius: 10px; padding: .7rem .8rem; }
+    .action b { display: block; }
+    .action span { color: var(--muted); font-size: .92rem; }
+
+    /* quiz */
+    .quiz-q { font-weight: 600; margin-bottom: .6rem; }
+    .quiz-opts { display: grid; gap: .6rem; }
+    .quiz-opt {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
+      text-align: left; width: 100%;
+    }
+    .quiz-opt.right { border-color: var(--win); background: var(--felt-soft); }
+    .quiz-opt.wrong { border-color: var(--lose); background: var(--lose-soft); }
+    .quiz-feedback { margin-top: .75rem; font-size: .95rem; }
+    .quiz-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; gap: .5rem; flex-wrap: wrap; }
+
+    /* forms */
+    label { font-size: .85rem; color: var(--muted); display: block; margin-bottom: .25rem; }
+    input[type="text"], input[type="number"], input[type="date"] {
+      font: inherit; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 8px;
+      width: 100%; background: #fff; color: var(--text);
+    }
+    input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--felt); outline-offset: 2px; }
+    button {
+      font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line);
+      background: #fff; color: var(--text); padding: .5rem .85rem;
+    }
+    button.primary { background: var(--felt); border-color: var(--felt); color: #fff; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    button.link { border: none; background: none; color: var(--muted); padding: .25rem .45rem; }
+    button.link:hover { color: var(--lose); }
+
+    .row { display: flex; gap: .6rem; flex-wrap: wrap; align-items: flex-end; }
+    .row > .grow { flex: 1 1 200px; }
+
+    .players { margin-top: .5rem; }
+    .player {
+      display: grid; grid-template-columns: 1.6rem 1fr auto 8rem auto; gap: .5rem; align-items: center;
+      padding: .5rem 0; border-top: 1px solid var(--line);
+    }
+    .player:first-child { border-top: none; }
+    .player .idx { color: var(--muted); font-size: .85rem; text-align: right; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .seg button { border: none; border-radius: 0; padding: .45rem .7rem; font-size: .9rem; }
+    .seg button + button { border-left: 1px solid var(--line); }
+    .seg button.won[aria-pressed="true"] { background: var(--win); color: #fff; }
+    .seg button.lost[aria-pressed="true"] { background: var(--lose); color: #fff; }
+    .money-in { position: relative; }
+    .money-in span { position: absolute; left: .65rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    .money-in input { padding-left: 1.4rem; }
+    @media (max-width: 560px) {
+      .player { grid-template-columns: auto 1fr auto; grid-template-areas: "name name del" "seg amt amt"; }
+      .player .idx { display: none; }
+      .player .pname { grid-area: name; }
+      .player .seg { grid-area: seg; }
+      .player .money-in { grid-area: amt; }
+      .player .del { grid-area: del; }
+    }
+
+    .balance { border-radius: 8px; padding: .7rem .85rem; margin-top: 1rem; font-size: .95rem; }
+    .balance.ok { background: var(--felt-soft); color: var(--felt-dark); }
+    .balance.off { background: var(--warn-soft); color: var(--warn); }
+
+    .payments { list-style: none; margin-top: .5rem; }
+    .payments li {
+      display: flex; align-items: center; gap: .6rem; flex-wrap: wrap;
+      padding: .7rem .85rem; border: 1px solid var(--line); border-radius: 10px; margin-top: .5rem;
+    }
+    .payments .from { font-weight: 700; color: var(--lose); }
+    .payments .to { font-weight: 700; color: var(--win); }
+    .payments .amt { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+    .payments .arrow { color: var(--muted); }
+
+    .btns { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
+    .status { font-size: .88rem; color: var(--felt); }
+    .empty { color: var(--muted); font-size: .92rem; margin-top: .5rem; }
+
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { padding: .5rem .4rem; text-align: right; border-bottom: 1px solid var(--line); }
+    th:first-child, td:first-child { text-align: left; }
+    th { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+    .pos { color: var(--win); font-weight: 700; }
+    .neg { color: var(--lose); font-weight: 700; }
+
+    .game {
+      border: 1px solid var(--line); border-radius: 10px; padding: .75rem .9rem; margin-top: .6rem;
+    }
+    .game-top { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+    .game-top b { font-size: 1rem; }
+    .game ul { list-style: none; margin-top: .35rem; font-size: .92rem; display: flex; flex-wrap: wrap; gap: .2rem 1rem; }
+
+    footer {
+      padding: 1.5rem 1.25rem; text-align: center; border-top: 1px solid var(--line);
+      background: var(--card); color: var(--muted); font-size: .9rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="top">
+        <h1>Home Game <span class="suits" aria-hidden="true">&#9824;&#xFE0E; &#9829;&#xFE0E; &#9830;&#xFE0E; &#9827;&#xFE0E;</span></h1>
+        <p>Learn poker. Play. Settle up.</p>
+      </div>
+      <nav aria-label="Sections">
+        <div class="tabs">
+          <a href="#learn" data-tab="learn">Learn to play</a>
+          <a href="#quiz" data-tab="quiz">Practice</a>
+          <a href="#settle" data-tab="settle">Settle up</a>
+          <a href="#history" data-tab="history">Past games</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+
+      <!-- ===================== LEARN ===================== -->
+      <div id="tab-learn" data-panel="learn">
+        <section class="card">
+          <h2>Texas Hold'em in two minutes</h2>
+          <p>
+            Texas Hold'em is the most popular kind of poker. Each player gets <b>two cards</b> of their own,
+            face down. Then <b>five shared cards</b> are dealt face up in the middle of the table for everyone to use.
+          </p>
+          <p>
+            Your hand is the <b>best five cards</b> you can make from your two cards plus the five shared ones.
+            You win the pot (all the money bet in that hand) by having the best hand at the end, or by betting
+            so that everyone else gives up first.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2>How one hand goes</h2>
+          <ol class="steps">
+            <li><b>Blinds.</b> The two players to the left of the dealer put in small forced bets (the <i>small blind</i> and <i>big blind</i>) so there's something to play for.</li>
+            <li><b>Deal.</b> Everyone gets two private cards. Then there's a round of betting, starting with the player left of the big blind.</li>
+            <li><b>The flop.</b> Three shared cards are turned face up. Another round of betting.</li>
+            <li><b>The turn.</b> A fourth shared card. Another round of betting.</li>
+            <li><b>The river.</b> The fifth and last shared card. One last round of betting.</li>
+            <li><b>Showdown.</b> Players still in show their cards. The best five-card hand wins the pot.</li>
+            <li><b>Next hand.</b> The dealer button moves one seat to the left, and it starts again.</li>
+          </ol>
+          <h3>Example</h3>
+          <p class="muted">You hold <span class="hand" id="ex-hole"></span> and the table shows <span class="hand" id="ex-board"></span></p>
+          <p class="muted">Your best five cards are the three kings plus the two queens: a <b>full house</b>.</p>
+        </section>
+
+        <section class="card">
+          <h2>What you can do on your turn</h2>
+          <div class="actions-grid">
+            <div class="action"><b>Check</b><span>Pass without betting. Only allowed if nobody has bet yet this round.</span></div>
+            <div class="action"><b>Bet</b><span>Put chips in when nobody else has yet.</span></div>
+            <div class="action"><b>Call</b><span>Match the current bet to stay in the hand.</span></div>
+            <div class="action"><b>Raise</b><span>Increase the bet. Others must call the new amount, raise again, or fold.</span></div>
+            <div class="action"><b>Fold</b><span>Give up your cards and anything you've already bet this hand.</span></div>
+            <div class="action"><b>All-in</b><span>Bet every chip you have in front of you.</span></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Hand rankings, best to worst</h2>
+          <p class="lead">Higher on the list always beats lower. If two players have the same kind of hand, the higher cards win.</p>
+          <ol class="ranks" id="ranks"></ol>
+        </section>
+
+        <section class="card">
+          <h2>Tips for your first game</h2>
+          <ul class="plain">
+            <li><b>Fold most hands.</b> Beginners play too many. Pairs, and two high cards like A-K or K-Q, are good hands to start with.</li>
+            <li><b>Position matters.</b> Acting last is an advantage, because you've seen what everyone else did.</li>
+            <li><b>Watch the board.</b> Four cards of one suit on the table means someone may have a flush.</li>
+            <li><b>Decide your buy-in first.</b> Only play with money you're happy to lose, and agree the stakes before you start.</li>
+            <li><b>Track the money.</b> Use the <a href="#settle">Settle up</a> tab at the end of the night so nobody argues about who owes what.</li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2>Words you'll hear</h2>
+          <dl class="glossary">
+            <dt>Pot</dt><dd>All the chips bet in the current hand. The winner takes it.</dd>
+            <dt>Button</dt><dd>The dealer's marker. It moves one seat left each hand.</dd>
+            <dt>Hole cards</dt><dd>Your two private cards.</dd>
+            <dt>Board</dt><dd>The five shared cards in the middle.</dd>
+            <dt>Kicker</dt><dd>A side card that breaks a tie. A-A-K beats A-A-Q because the king kicker is higher.</dd>
+            <dt>Buy-in</dt><dd>The money you pay for your chips at the start.</dd>
+            <dt>Cash out</dt><dd>Swapping your chips back for money when you leave.</dd>
+            <dt>Split pot</dt><dd>When two players tie, they share the pot equally.</dd>
+          </dl>
+        </section>
+      </div>
+
+      <!-- ===================== QUIZ ===================== -->
+      <div id="tab-quiz" data-panel="quiz" hidden>
+        <section class="card">
+          <h2>Which hand wins?</h2>
+          <p class="lead">Pick the stronger hand. Check the <a href="#learn">hand rankings</a> if you get stuck.</p>
+          <div id="quiz"></div>
+        </section>
+      </div>
+
+      <!-- ===================== SETTLE ===================== -->
+      <div id="tab-settle" data-panel="settle" hidden>
+        <section class="card">
+          <h2>Who won and who lost?</h2>
+          <p class="lead">Add up to 10 players. For each one, pick <b>Won</b> or <b>Lost</b> and enter the amount (cash out minus buy-in).</p>
+          <div class="row">
+            <div class="grow">
+              <label for="game-name">Game name (optional)</label>
+              <input id="game-name" type="text" maxlength="40" placeholder="e.g. Friday night">
+            </div>
+            <div style="flex:0 1 11rem">
+              <label for="game-date">Date</label>
+              <input id="game-date" type="date">
+            </div>
+          </div>
+          <div class="players" id="players"></div>
+          <div class="btns">
+            <button type="button" id="add-player">+ Add player</button>
+            <span class="muted" id="player-count"></span>
+          </div>
+          <div id="balance" class="balance" role="status"></div>
+        </section>
+
+        <section class="card">
+          <h2>Who pays whom</h2>
+          <p class="lead">The fewest payments needed to settle everyone up.</p>
+          <div id="settlement" aria-live="polite"></div>
+          <div class="btns">
+            <button type="button" class="primary" id="save-game">Save to past games</button>
+            <button type="button" id="copy">Copy for group chat</button>
+            <button type="button" id="new-game">New game</button>
+            <span class="status" id="status" role="status"></span>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===================== HISTORY ===================== -->
+      <div id="tab-history" data-panel="history" hidden>
+        <section class="card">
+          <h2>All-time standings</h2>
+          <p class="lead">Every saved game added up, by player name.</p>
+          <div id="standings"></div>
+        </section>
+        <section class="card">
+          <h2>Past games</h2>
+          <div id="games"></div>
+          <p class="muted" style="margin-top:1rem;font-size:.85rem">Games are saved in this browser on this device.</p>
+        </section>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Claude</p>
+  </footer>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var MAX_PLAYERS = 10;
+    var KEY_GAME = "homegame-current-v1";
+    var KEY_HISTORY = "homegame-history-v1";
+
+    // ---------- small helpers ----------
+    function el(tag, attrs, kids) {
+      var n = document.createElement(tag);
+      if (attrs) Object.keys(attrs).forEach(function (k) {
+        var v = attrs[k];
+        if (v == null) return;
+        if (k === "text") n.textContent = v;
+        else if (k === "class") n.className = v;
+        else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), v);
+        else n.setAttribute(k, v);
+      });
+      (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+      return n;
+    }
+    function load(key, fallback) {
+      try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
+    }
+    function store(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+    function toCents(v) { var n = parseFloat(v); return isFinite(n) && n > 0 ? Math.round(n * 100) : 0; }
+    function money(c) {
+      var s = (Math.abs(c) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      return (c < 0 ? "-$" : "$") + s;
+    }
+    function signed(c) { return (c > 0 ? "+" : "") + money(c); }
+    function today() {
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+    function niceDate(iso) {
+      if (!iso) return "";
+      var p = iso.split("-");
+      var d = new Date(+p[0], +p[1] - 1, +p[2]);
+      return isNaN(d) ? iso : d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+    }
+
+    // ---------- cards ----------
+    function card(code) {
+      // code like "Ah", "10s", "Kd"
+      var suit = code.slice(-1), rank = code.slice(0, -1);
+      var sym = { s: "\u2660\uFE0E", h: "\u2665\uFE0E", d: "\u2666\uFE0E", c: "\u2663\uFE0E" }[suit];
+      var names = { s: "spades", h: "hearts", d: "diamonds", c: "clubs" };
+      var rn = { A: "ace", K: "king", Q: "queen", J: "jack" }[rank] || rank;
+      return el("span", { class: "pc" + (suit === "h" || suit === "d" ? " red" : ""), role: "img", "aria-label": rn + " of " + names[suit] }, [rank + sym]);
+    }
+    function hand(codes) {
+      return el("span", { class: "hand" }, codes.map(card));
+    }
+
+    // ---------- tabs ----------
+    var tabs = ["learn", "quiz", "settle", "history"];
+    function showTab() {
+      var t = location.hash.replace("#", "");
+      if (tabs.indexOf(t) === -1) t = "learn";
+      document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.dataset.panel !== t; });
+      document.querySelectorAll("nav a").forEach(function (a) {
+        if (a.dataset.tab === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      });
+      if (t === "history") renderHistory();
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", showTab);
+
+    // ---------- learn ----------
+    var RANKS = [
+      ["Royal flush", "A, K, Q, J, 10, all the same suit. The best hand in poker.", ["Ah", "Kh", "Qh", "Jh", "10h"]],
+      ["Straight flush", "Five cards in a row, all the same suit.", ["9s", "8s", "7s", "6s", "5s"]],
+      ["Four of a kind", "Four cards of the same rank.", ["Qs", "Qh", "Qd", "Qc", "7d"]],
+      ["Full house", "Three of a kind plus a pair.", ["Ks", "Kh", "Kd", "4c", "4s"]],
+      ["Flush", "Any five cards of the same suit, not in a row.", ["Ad", "Jd", "8d", "6d", "2d"]],
+      ["Straight", "Five cards in a row, mixed suits. Ace can be high (10-J-Q-K-A) or low (A-2-3-4-5).", ["10c", "9d", "8s", "7h", "6c"]],
+      ["Three of a kind", "Three cards of the same rank.", ["8h", "8s", "8c", "Kd", "3s"]],
+      ["Two pair", "Two different pairs.", ["Js", "Jd", "5c", "5h", "Ad"]],
+      ["One pair", "Two cards of the same rank.", ["10h", "10s", "Ks", "6d", "2c"]],
+      ["High card", "None of the above. Your highest card plays.", ["Ac", "Jd", "8h", "5s", "3c"]]
+    ];
+    var ranksEl = document.getElementById("ranks");
+    RANKS.forEach(function (r, i) {
+      ranksEl.appendChild(el("li", {}, [
+        el("span", { class: "num", text: String(i + 1) }),
+        el("span", { class: "name", text: r[0] }),
+        el("span", { class: "desc", text: r[1] }),
+        hand(r[2])
+      ]));
+    });
+    document.getElementById("ex-hole").replaceWith(hand(["Ks", "Qd"]));
+    document.getElementById("ex-board").replaceWith(hand(["Kh", "Kc", "Qh", "7s", "2d"]));
+
+    // ---------- quiz ----------
+    var QUIZ = [
+      { a: ["Ad", "Jd", "8d", "6d", "2d"], b: ["10c", "9d", "8s", "7h", "6c"], win: "a",
+        why: "A flush (all diamonds) beats a straight." },
+      { a: ["8h", "8s", "8c", "Kd", "3s"], b: ["As", "Ad", "Kc", "Kh", "2d"], win: "a",
+        why: "Three of a kind beats two pair, even when the pairs are aces and kings." },
+      { a: ["Ks", "Kh", "Kd", "4c", "4s"], b: ["Ah", "Qh", "9h", "6h", "3h"], win: "a",
+        why: "A full house beats a flush." },
+      { a: ["Qs", "Qh", "7d", "5c", "2s"], b: ["Js", "Jd", "Ac", "Kh", "9d"], win: "a",
+        why: "Both are one pair, so the higher pair wins: queens beat jacks. The side cards don't matter here." },
+      { a: ["As", "Ad", "Qc", "8h", "4s"], b: ["Ah", "Ac", "Kd", "7s", "3c"], win: "b",
+        why: "Both have a pair of aces, so the next-highest card (the kicker) decides it: king beats queen." },
+      { a: ["5h", "4d", "3s", "2c", "Ah"], b: ["Kc", "Kd", "Ks", "9h", "2d"], win: "a",
+        why: "A-2-3-4-5 is a straight (the ace plays low), and a straight beats three of a kind." },
+      { a: ["9s", "8s", "7s", "6s", "5s"], b: ["Jc", "Jd", "Jh", "Js", "Ah"], win: "a",
+        why: "A straight flush beats four of a kind." },
+      { a: ["Ac", "Kd", "Qh", "9s", "7c"], b: ["2h", "2s", "6d", "4c", "3h"], win: "b",
+        why: "Even a pair of twos beats a hand with no pair, however high its cards." }
+    ];
+    var quiz = { i: 0, score: 0, answered: false };
+    var quizEl = document.getElementById("quiz");
+    function renderQuiz() {
+      quizEl.replaceChildren();
+      if (quiz.i >= QUIZ.length) {
+        quizEl.appendChild(el("p", { class: "quiz-q", text: "You got " + quiz.score + " out of " + QUIZ.length + "." }));
+        quizEl.appendChild(el("p", { class: "muted", text: quiz.score === QUIZ.length ? "Perfect. You're ready to play." : "Have another go, or brush up on the hand rankings." }));
+        quizEl.appendChild(el("div", { class: "quiz-bar" }, [
+          el("button", { type: "button", class: "primary", text: "Try again", onclick: function () { quiz = { i: 0, score: 0, answered: false }; renderQuiz(); } })
+        ]));
+        return;
+      }
+      var q = QUIZ[quiz.i];
+      var feedback = el("p", { class: "quiz-feedback", "aria-live": "polite" });
+      var next = el("button", { type: "button", class: "primary", text: quiz.i === QUIZ.length - 1 ? "See score" : "Next", disabled: "",
+        onclick: function () { quiz.i++; quiz.answered = false; renderQuiz(); } });
+      var opts = ["a", "b"].map(function (k) {
+        return el("button", { type: "button", class: "quiz-opt", "data-k": k,
+          onclick: function () {
+            if (quiz.answered) return;
+            quiz.answered = true;
+            var right = k === q.win;
+            if (right) quiz.score++;
+            opts.forEach(function (o) { if (o.dataset.k === q.win) o.classList.add("right"); else if (o.dataset.k === k) o.classList.add("wrong"); });
+            feedback.textContent = (right ? "Correct! " : "Not quite. ") + q.why;
+            next.removeAttribute("disabled");
+            next.focus();
+          } }, [el("b", { text: "Hand " + k.toUpperCase() }), hand(q[k])]);
+      });
+      quizEl.appendChild(el("p", { class: "quiz-q", text: "Question " + (quiz.i + 1) + " of " + QUIZ.length + ": which hand wins?" }));
+      quizEl.appendChild(el("div", { class: "quiz-opts" }, opts));
+      quizEl.appendChild(feedback);
+      quizEl.appendChild(el("div", { class: "quiz-bar" }, [el("span", { class: "muted", text: "Score: " + quiz.score }), next]));
+    }
+    renderQuiz();
+
+    // ---------- settle up ----------
+    var nextId = 1;
+    function blankGame() {
+      return { name: "", date: today(), players: [newPlayer(), newPlayer()] };
+    }
+    function newPlayer() { return { id: nextId++, name: "", result: "won", amount: "" }; }
+
+    var game = load(KEY_GAME, null);
+    if (!game || !Array.isArray(game.players)) game = blankGame();
+    game.players.forEach(function (p) { if (p.id >= nextId) nextId = p.id + 1; });
+
+    function netOf(p) { var c = toCents(p.amount); return p.result === "lost" ? -c : c; }
+    function label(p, i) { return p.name.trim() || "Player " + (i + 1); }
+
+    // Fewest-payments settlement: repeatedly match the biggest loser with the biggest winner.
+    function settle(entries) {
+      var owe = [], get = [];
+      entries.forEach(function (e) {
+        if (e.net < 0) owe.push({ name: e.name, amt: -e.net });
+        else if (e.net > 0) get.push({ name: e.name, amt: e.net });
+      });
+      var pays = [];
+      while (owe.length && get.length) {
+        owe.sort(function (a, b) { return b.amt - a.amt; });
+        get.sort(function (a, b) { return b.amt - a.amt; });
+        var o = owe[0], g = get[0], x = Math.min(o.amt, g.amt);
+        pays.push({ from: o.name, to: g.name, amt: x });
+        o.amt -= x; g.amt -= x;
+        if (!o.amt) owe.shift();
+        if (!g.amt) get.shift();
+      }
+      return pays;
+    }
+
+    function summary() {
+      var entries = game.players.map(function (p, i) { return { name: label(p, i), net: netOf(p) }; });
+      var won = entries.reduce(function (s, e) { return s + Math.max(e.net, 0); }, 0);
+      var lost = entries.reduce(function (s, e) { return s + Math.max(-e.net, 0); }, 0);
+      var names = game.players.map(function (p) { return p.name.trim().toLowerCase(); }).filter(Boolean);
+      var dupes = names.filter(function (n, i) { return names.indexOf(n) !== i; });
+      return { entries: entries, won: won, lost: lost, diff: won - lost, dupes: dupes,
+               balanced: won === lost && won > 0, pays: settle(entries) };
+    }
+
+    var playersEl = document.getElementById("players");
+    function renderPlayers() {
+      playersEl.replaceChildren();
+      game.players.forEach(function (p, i) {
+        var nameIn = el("input", { type: "text", maxlength: "24", placeholder: "Player " + (i + 1), "aria-label": "Player " + (i + 1) + " name" });
+        nameIn.value = p.name;
+        nameIn.addEventListener("input", function () { p.name = nameIn.value; changed(false); });
+        var amtIn = el("input", { type: "number", min: "0", step: "0.01", inputmode: "decimal", placeholder: "0.00",
+          "aria-label": label(p, i) + " amount" });
+        amtIn.value = p.amount;
+        amtIn.addEventListener("input", function () { p.amount = amtIn.value; changed(false); });
+        function segBtn(kind, text) {
+          return el("button", { type: "button", class: kind, "aria-pressed": String(p.result === kind), text: text,
+            onclick: function () { p.result = kind; changed(true); } });
+        }
+        playersEl.appendChild(el("div", { class: "player" }, [
+          el("span", { class: "idx", text: String(i + 1) }),
+          el("div", { class: "pname" }, [nameIn]),
+          el("div", { class: "seg", role: "group", "aria-label": label(p, i) + " won or lost" }, [segBtn("won", "Won"), segBtn("lost", "Lost")]),
+          el("div", { class: "money-in" }, [el("span", { text: "$" }), amtIn]),
+          el("button", { type: "button", class: "link del", text: "×", "aria-label": "Remove " + label(p, i),
+            disabled: game.players.length <= 2 ? "" : null,
+            onclick: function () { game.players = game.players.filter(function (x) { return x.id !== p.id; }); changed(true); } })
+        ]));
+      });
+      var full = game.players.length >= MAX_PLAYERS;
+      var add = document.getElementById("add-player");
+      add.disabled = full;
+      document.getElementById("player-count").textContent = game.players.length + " of " + MAX_PLAYERS + " players" + (full ? " (table's full)" : "");
+    }
+
+    function renderResults() {
+      var s = summary();
+      var bal = document.getElementById("balance");
+      var out = document.getElementById("settlement");
+      out.replaceChildren();
+
+      if (s.won === 0 && s.lost === 0) {
+        bal.className = "balance off";
+        bal.textContent = "Enter what each player won or lost.";
+      } else if (s.diff !== 0) {
+        bal.className = "balance off";
+        bal.textContent = "Doesn't add up yet: winners are up " + money(s.won) + " but losers are down " + money(s.lost) +
+          ". " + (s.diff > 0 ? "The winnings are " + money(s.diff) + " too high" : "The losses are " + money(-s.diff) + " too high") +
+          ". Recount the chips, or check for a typo.";
+      } else {
+        bal.className = "balance ok";
+        bal.textContent = "It adds up. Winners are up " + money(s.won) + " and losers are down " + money(s.lost) + ".";
+      }
+      if (s.dupes.length) {
+        bal.textContent += " Two players have the same name; give them different names so payments are clear.";
+        bal.className = "balance off";
+      }
+
+      if (s.pays.length === 0) {
+        out.appendChild(el("p", { class: "empty", text: "Payments will appear here once there are winners and losers." }));
+      } else {
+        if (!s.balanced) out.appendChild(el("p", { class: "empty", text: "Preview only: these payments will change once the totals match." }));
+        out.appendChild(el("ul", { class: "payments" }, s.pays.map(function (p) {
+          return el("li", {}, [
+            el("span", { class: "from", text: p.from }),
+            el("span", { class: "arrow", text: "pays" }),
+            el("span", { class: "to", text: p.to }),
+            el("span", { class: "amt", text: money(p.amt) })
+          ]);
+        })));
+      }
+      document.getElementById("save-game").disabled = !s.balanced || s.dupes.length > 0;
+    }
+
+    function changed(rerenderRows) {
+      store(KEY_GAME, game);
+      if (rerenderRows) renderPlayers();
+      renderResults();
+    }
+
+    var nameField = document.getElementById("game-name");
+    var dateField = document.getElementById("game-date");
+    function fillGameFields() { nameField.value = game.name || ""; dateField.value = game.date || today(); }
+    nameField.addEventListener("input", function () { game.name = nameField.value; store(KEY_GAME, game); });
+    dateField.addEventListener("input", function () { game.date = dateField.value; store(KEY_GAME, game); });
+
+    document.getElementById("add-player").addEventListener("click", function () {
+      if (game.players.length >= MAX_PLAYERS) return;
+      game.players.push(newPlayer());
+      changed(true);
+      var inputs = playersEl.querySelectorAll(".pname input");
+      inputs[inputs.length - 1].focus();
+    });
+
+    var statusEl = document.getElementById("status");
+    function flash(msg) {
+      statusEl.textContent = msg;
+      clearTimeout(flash.t);
+      flash.t = setTimeout(function () { statusEl.textContent = ""; }, 3000);
+    }
+
+    function gameTitle(g) { return (g.name && g.name.trim()) || "Poker night"; }
+
+    document.getElementById("copy").addEventListener("click", function () {
+      var s = summary();
+      if (!s.balanced) { flash("Make the totals match first."); return; }
+      var lines = [gameTitle(game) + " (" + niceDate(game.date) + ")", ""];
+      s.entries.filter(function (e) { return e.net; }).sort(function (a, b) { return b.net - a.net; })
+        .forEach(function (e) { lines.push(e.name + ": " + signed(e.net)); });
+      lines.push("", "To settle up:");
+      s.pays.forEach(function (p) { lines.push(p.from + " pays " + p.to + " " + money(p.amt)); });
+      var text = lines.join("\n");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { flash("Copied! Paste it in your group chat."); },
+          function () { flash("Your browser blocked copying."); });
+      } else flash("Copying isn't supported in this browser.");
+    });
+
+    document.getElementById("save-game").addEventListener("click", function () {
+      var s = summary();
+      if (!s.balanced) return;
+      var history = load(KEY_HISTORY, []);
+      history.unshift({
+        id: Date.now(),
+        name: gameTitle(game),
+        date: game.date || today(),
+        results: s.entries.map(function (e) { return { name: e.name, net: e.net }; }),
+        pays: s.pays
+      });
+      store(KEY_HISTORY, history);
+      flash("Saved to past games.");
+    });
+
+    document.getElementById("new-game").addEventListener("click", function () {
+      var any = game.players.some(function (p) { return p.name || p.amount; });
+      if (any && !confirm("Clear this game and start a new one? (Saved past games are kept.)")) return;
+      // keep the same names for the next game, clear the amounts
+      var names = game.players.map(function (p) { return p.name; }).filter(Boolean);
+      game = blankGame();
+      if (names.length >= 2) game.players = names.map(function (n) { var p = newPlayer(); p.name = n; return p; });
+      fillGameFields();
+      changed(true);
+    });
+
+    // ---------- history ----------
+    function renderHistory() {
+      var history = load(KEY_HISTORY, []);
+      var standings = document.getElementById("standings");
+      var games = document.getElementById("games");
+      standings.replaceChildren();
+      games.replaceChildren();
+
+      if (!history.length) {
+        standings.appendChild(el("p", { class: "empty", text: "No saved games yet. Finish a game in Settle up and tap “Save to past games”." }));
+        games.appendChild(el("p", { class: "empty", text: "Nothing here yet." }));
+        return;
+      }
+
+      var totals = {};
+      history.forEach(function (g) {
+        g.results.forEach(function (r) {
+          var k = r.name.trim().toLowerCase();
+          if (!totals[k]) totals[k] = { name: r.name.trim(), net: 0, games: 0 };
+          totals[k].net += r.net;
+          totals[k].games += 1;
+        });
+      });
+      var rows = Object.keys(totals).map(function (k) { return totals[k]; }).sort(function (a, b) { return b.net - a.net; });
+      standings.appendChild(el("table", {}, [
+        el("thead", {}, [el("tr", {}, ["Player", "Games", "Total"].map(function (h) { return el("th", { scope: "col", text: h }); }))]),
+        el("tbody", {}, rows.map(function (r) {
+          return el("tr", {}, [
+            el("td", { text: r.name }),
+            el("td", { text: String(r.games) }),
+            el("td", { class: r.net > 0 ? "pos" : r.net < 0 ? "neg" : "", text: signed(r.net) })
+          ]);
+        }))
+      ]));
+
+      history.forEach(function (g) {
+        var res = g.results.slice().sort(function (a, b) { return b.net - a.net; });
+        games.appendChild(el("div", { class: "game" }, [
+          el("div", { class: "game-top" }, [
+            el("b", { text: g.name }),
+            el("span", {}, [
+              el("span", { class: "muted", text: niceDate(g.date) }),
+              el("button", { type: "button", class: "link", text: "Delete", "aria-label": "Delete " + g.name + " " + niceDate(g.date),
+                onclick: function () {
+                  if (!confirm("Delete this game from past games?")) return;
+                  store(KEY_HISTORY, load(KEY_HISTORY, []).filter(function (x) { return x.id !== g.id; }));
+                  renderHistory();
+                } })
+            ])
+          ]),
+          el("ul", {}, res.map(function (r) {
+            return el("li", {}, [r.name + " ", el("span", { class: r.net > 0 ? "pos" : r.net < 0 ? "neg" : "", text: signed(r.net) })]);
+          })),
+          el("p", { class: "muted", style: "font-size:.88rem;margin-top:.35rem",
+            text: g.pays.map(function (p) { return p.from + " → " + p.to + " " + money(p.amt); }).join(" · ") })
+        ]));
+      });
+    }
+
+    // ---------- start ----------
+    fillGameFields();
+    renderPlayers();
+    renderResults();
+    showTab();
+
+    window.__homeGame = { settle: settle };
+  })();
+  </script>
+</body>
+</html>
