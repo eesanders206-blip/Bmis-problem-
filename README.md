@@ -13,4 +13,4 @@ Everything is saved in the browser on the device you use, so a refresh doesn't l
 
 Live site: https://bmis-problem.eesanders206.workers.dev/
 
-Built as a single `index.html` with no frameworks, deployed on Cloudflare from the `main` branch.
+Built as a single `public/index.html` with no frameworks. `wrangler.jsonc` tells Cloudflare to serve the `public` folder; the site deploys from the `main` branch.
