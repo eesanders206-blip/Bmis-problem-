@@ -40,6 +40,8 @@
     header h1 { font-size: 1.3rem; letter-spacing: .01em; }
     header h1 .suits { opacity: .85; font-weight: 400; margin-left: .25rem; }
     header p { opacity: .85; font-size: .95rem; }
+    header .byline { margin-left: auto; font-size: .85rem; opacity: .9; }
+    @media (max-width: 560px) { header .byline { margin-left: 0; width: 100%; } }
     nav { padding: 0 1rem; }
     nav .tabs { display: flex; gap: .25rem; overflow-x: auto; }
     nav a {
@@ -194,6 +196,7 @@
       padding: 1.5rem 1.25rem; text-align: center; border-top: 1px solid var(--line);
       background: var(--card); color: var(--muted); font-size: .9rem;
     }
+    footer .credit { color: var(--text); font-size: 1rem; margin-bottom: .2rem; }
   </style>
 </head>
 <body>
@@ -202,6 +205,7 @@
       <div class="top">
         <h1>Home Game <span class="suits" aria-hidden="true">&#9824;&#xFE0E; &#9829;&#xFE0E; &#9830;&#xFE0E; &#9827;&#xFE0E;</span></h1>
         <p>Learn poker. Play. Settle up.</p>
+        <p class="byline">Created by Evan Sanders</p>
       </div>
       <nav aria-label="Sections">
         <div class="tabs">
@@ -355,7 +359,8 @@
   </main>
 
   <footer>
-    <p>&copy; 2026 Claude</p>
+    <p class="credit">Created by <b>Evan Sanders</b></p>
+    <p>&copy; 2026 Evan Sanders &middot; Built with Claude</p>
   </footer>
 
   <script>
